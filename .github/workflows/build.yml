@@ -1,0 +1,22 @@
+name: Build BeatDrop installer
+on: [push, workflow_dispatch]
+jobs:
+  mac:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v7
+      - run: unzip -o BeatDrop.zip
+      - run: cmake -S BeatDrop -B build -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build --config Release --parallel 3
+      - name: Make installer
+        run: |
+          A=build/BeatDrop_artefacts/Release
+          mkdir -p root/Library/Audio/Plug-Ins/Components root/Library/Audio/Plug-Ins/VST3 root/Applications
+          cp -R "$A/AU/BeatDrop.component" root/Library/Audio/Plug-Ins/Components/
+          cp -R "$A/VST3/BeatDrop.vst3" root/Library/Audio/Plug-Ins/VST3/
+          cp -R "$A/Standalone/BeatDrop.app" root/Applications/
+          pkgbuild --root root --identifier com.beatdrop.installer --version 0.1.0 --install-location / BeatDrop-Installer.pkg
+      - uses: actions/upload-artifact@v7
+        with:
+          name: BeatDrop-Installer
+          path: BeatDrop-Installer.pkg
