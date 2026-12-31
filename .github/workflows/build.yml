@@ -5,8 +5,13 @@ jobs:
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v7
-      - run: unzip -o BeatDrop.zip
-      - run: cmake -S BeatDrop -B build -DCMAKE_BUILD_TYPE=Release
+      - name: Find the source
+        run: |
+          for z in *.zip; do [ -f "$z" ] && unzip -o "$z"; done
+          F=$(find . -name CMakeLists.txt -exec grep -l "juce_add_plugin(BeatDrop" {} + | head -n 1)
+          if [ -z "$F" ]; then echo "BeatDrop source not found. Files in this repository:"; find . -not -path './.git*'; exit 1; fi
+          echo "SRC=$(dirname "$F")" >> "$GITHUB_ENV"
+      - run: cmake -S "$SRC" -B build -DCMAKE_BUILD_TYPE=Release
       - run: cmake --build build --config Release --parallel 3
       - name: Make installer
         run: |
